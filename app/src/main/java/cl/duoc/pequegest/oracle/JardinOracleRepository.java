@@ -166,6 +166,18 @@ public class JardinOracleRepository {
                 """, anio, mes, anio, mes, anio, mes);
     }
 
+    /** Estado de cada niño en un día: S (presente), N (ausente) o null (sin registro). */
+    public List<Map<String, Object>> asistenciaDelDia(LocalDate fecha) {
+        return jdbc.queryForList("""
+                SELECT n.id_nino, n.nombre, nv.nombre AS nivel, a.presente
+                  FROM nino n
+                  JOIN nivel nv ON nv.id_nivel = n.id_nivel
+                  LEFT JOIN asistencia a ON a.id_nino = n.id_nino AND a.fecha = ?
+                 WHERE n.estado <> 'RETIRADO'
+                 ORDER BY nv.id_nivel, n.nombre
+                """, Date.valueOf(fecha));
+    }
+
     // ------------------------------------------------------------------ pagos
 
     public void registrarPago(long idNino, int anio, int mes, long monto) {

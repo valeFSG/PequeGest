@@ -12,6 +12,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.List;
+import java.util.Map;
 
 @Controller
 public class AsistenciaPagoController {
@@ -24,16 +26,20 @@ public class AsistenciaPagoController {
 
     // ------------------------------------------------------------ asistencia
     @GetMapping("/asistencia")
-    public String asistencia(@RequestParam(required = false) Integer anio,
-                             @RequestParam(required = false) Integer mes,
+    public String asistencia(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
                              Model model) {
-        YearMonth p = periodo(anio, mes);
+        LocalDate dia = fecha == null ? LocalDate.now() : fecha;
+        List<Map<String, Object>> delDia = jardin.asistenciaDelDia(dia);
         model.addAttribute("activo", "asistencia");
-        model.addAttribute("anio", p.getYear());
-        model.addAttribute("mes", p.getMonthValue());
-        model.addAttribute("hoy", LocalDate.now());
-        model.addAttribute("ninos", jardin.ninos());
-        model.addAttribute("filas", jardin.asistenciaDelMes(p.getYear(), p.getMonthValue()));
+        model.addAttribute("fecha", dia);
+        model.addAttribute("finDeSemana", dia.getDayOfWeek().getValue() >= 6);
+        model.addAttribute("dia", delDia);
+        model.addAttribute("presentes", delDia.stream().filter(r -> "S".equals(r.get("PRESENTE"))).count());
+        model.addAttribute("ausentes", delDia.stream().filter(r -> "N".equals(r.get("PRESENTE"))).count());
+        model.addAttribute("sinRegistro", delDia.stream().filter(r -> r.get("PRESENTE") == null).count());
+        model.addAttribute("anio", dia.getYear());
+        model.addAttribute("mes", dia.getMonthValue());
+        model.addAttribute("filas", jardin.asistenciaDelMes(dia.getYear(), dia.getMonthValue()));
         return "asistencia";
     }
 
@@ -48,7 +54,7 @@ public class AsistenciaPagoController {
         } catch (NegocioException ex) {
             flash.addFlashAttribute("error", ex.getMessage());
         }
-        return "redirect:/asistencia?anio=" + fecha.getYear() + "&mes=" + fecha.getMonthValue();
+        return "redirect:/asistencia?fecha=" + fecha;
     }
 
     // ------------------------------------------------------------ pagos

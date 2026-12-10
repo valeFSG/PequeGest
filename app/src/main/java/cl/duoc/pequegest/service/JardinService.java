@@ -107,6 +107,10 @@ public class JardinService {
         return oracle(() -> repo.asistenciaDelMes(anio, mes));
     }
 
+    public List<Map<String, Object>> asistenciaDelDia(LocalDate fecha) {
+        return oracle(() -> repo.asistenciaDelDia(fecha));
+    }
+
     public void registrarPago(long idNino, int anio, int mes, long monto) {
         oracle(() -> {
             repo.registrarPago(idNino, anio, mes, monto);

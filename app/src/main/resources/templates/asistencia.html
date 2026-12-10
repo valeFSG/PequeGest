@@ -8,69 +8,97 @@
     <div class="app-main">
         <header th:replace="~{layout :: topbar('Asistencia', 'Registro diario y porcentaje mensual por niño')}"></header>
         <main class="app-content">
-    <div th:replace="~{layout :: alertas}"></div>
+            <div th:replace="~{layout :: alertas}"></div>
 
-    <div class="row g-4">
-        <div class="col-lg-4">
-            <div class="card p-4">
-                <h5 class="fw-bold">Registrar asistencia</h5>
-                <p class="small text-muted">Llama al procedimiento <span class="tag-plsql">sp_registrar_asistencia</span>
-                    (no acepta fines de semana ni niños inexistentes).</p>
-                <form th:action="@{/asistencia}" method="post">
-                    <div class="mb-2">
-                        <label class="form-label">Niño</label>
-                        <select name="idNino" class="form-select">
-                            <option th:each="n : ${ninos}" th:if="${n.estado != 'RETIRADO'}"
-                                    th:value="${n.id_nino}" th:text="${n.nombre} + ' · ' + ${n.nivel}"></option>
-                        </select>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label">Fecha</label>
-                        <input name="fecha" type="date" class="form-control" th:value="${hoy}" required>
-                    </div>
-                    <div class="mb-3">
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="radio" name="presente" value="S" id="pS" checked>
-                            <label class="form-check-label" for="pS">Presente</label>
+            <div class="row g-3">
+                <!-- ===== Asistencia del día ===== -->
+                <div class="col-xl-7">
+                    <div class="card">
+                        <div class="card-header-pg">
+                            <h5><i class="bi bi-calendar-day text-warning"></i> Asistencia del día</h5>
+                            <form class="d-flex gap-2" th:action="@{/asistencia}" method="get">
+                                <input type="date" name="fecha" class="form-control" th:value="${fecha}">
+                                <button class="btn btn-outline-primary" title="Ver día"><i class="bi bi-arrow-right"></i></button>
+                            </form>
                         </div>
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="radio" name="presente" value="N" id="pN">
-                            <label class="form-check-label" for="pN">Ausente</label>
-                        </div>
-                    </div>
-                    <button class="btn btn-primary w-100">Guardar</button>
-                </form>
-            </div>
-        </div>
+                        <div class="card-body-pg">
+                            <p class="small text-secondary">Cada botón llama al procedimiento <span class="tag-plsql">sp_registrar_asistencia</span>.</p>
 
-        <div class="col-lg-8">
-            <div class="card p-4">
-                <form class="d-flex gap-2 align-items-end mb-3" th:action="@{/asistencia}" method="get">
-                    <div><label class="form-label small">Año</label><input name="anio" type="number" class="form-control form-control-sm" th:value="${anio}"></div>
-                    <div><label class="form-label small">Mes</label><input name="mes" type="number" min="1" max="12" class="form-control form-control-sm" th:value="${mes}"></div>
-                    <button class="btn btn-sm btn-outline-primary">Ver</button>
-                </form>
-                <h5 class="fw-bold" th:text="'Asistencia ' + ${mes} + '/' + ${anio}"></h5>
-                <p class="small text-muted">Columnas calculadas en el SELECT con
-                    <span class="tag-plsql">pkg_jardin.fn_dias_asistidos</span>,
-                    <span class="tag-plsql">fn_dias_habiles</span> y <span class="tag-plsql">fn_pct_asistencia</span>.</p>
-                <div class="table-responsive">
-                    <table class="table table-sm table-hover">
-                        <thead><tr><th>Niño</th><th>Nivel</th><th class="text-end">Asistidos</th><th class="text-end">Hábiles</th><th class="text-end">%</th></tr></thead>
-                        <tbody>
-                        <tr th:each="f : ${filas}" th:classappend="${f.pct_asistencia < 60} ? 'table-warning'">
-                            <td th:text="${f.nombre}"></td>
-                            <td th:text="${f.nivel}"></td>
-                            <td class="text-end" th:text="${f.dias_asistidos}"></td>
-                            <td class="text-end" th:text="${f.dias_habiles}"></td>
-                            <td class="text-end" th:text="${#numbers.formatDecimal(f.pct_asistencia, 1, 'POINT', 1, 'COMMA')} + '%'"></td>
-                        </tr>
-                        </tbody>
-                    </table>
+                            <div th:if="${finDeSemana}" class="alert alert-warning d-flex gap-2">
+                                <i class="bi bi-calendar-x"></i> Es fin de semana: el sistema no registra asistencia ese día.
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-2 mb-3">
+                                <span class="estado estado-ACTIVO" th:text="${presentes} + ' presentes'"></span>
+                                <span class="estado estado-MOROSO" th:text="${ausentes} + ' ausentes'"></span>
+                                <span class="estado estado-RETIRADO" th:text="${sinRegistro} + ' sin registro'"></span>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                    <tr><th>Niño</th><th>Nivel</th><th>Estado</th><th class="text-end">Marcar</th></tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr th:each="r : ${dia}">
+                                        <td class="fw-bold" th:text="${r.nombre}"></td>
+                                        <td class="text-secondary" th:text="${r.nivel}"></td>
+                                        <td>
+                                            <span th:if="${r.presente == 'S'}" class="estado estado-ACTIVO">Presente</span>
+                                            <span th:if="${r.presente == 'N'}" class="estado estado-MOROSO">Ausente</span>
+                                            <span th:if="${r.presente == null}" class="estado estado-RETIRADO">Sin registro</span>
+                                        </td>
+                                        <td class="text-end text-nowrap">
+                                            <form th:action="@{/asistencia}" method="post" class="d-inline">
+                                                <input type="hidden" name="idNino" th:value="${r.id_nino}">
+                                                <input type="hidden" name="fecha" th:value="${fecha}">
+                                                <input type="hidden" name="presente" value="S">
+                                                <button class="btn btn-sm"
+                                                        th:classappend="${r.presente == 'S'} ? 'btn-success' : 'btn-outline-success'"
+                                                        title="Presente" aria-label="Marcar presente"><i class="bi bi-check-lg"></i></button>
+                                            </form>
+                                            <form th:action="@{/asistencia}" method="post" class="d-inline">
+                                                <input type="hidden" name="idNino" th:value="${r.id_nino}">
+                                                <input type="hidden" name="fecha" th:value="${fecha}">
+                                                <input type="hidden" name="presente" value="N">
+                                                <button class="btn btn-sm"
+                                                        th:classappend="${r.presente == 'N'} ? 'btn-danger' : 'btn-outline-danger'"
+                                                        title="Ausente" aria-label="Marcar ausente"><i class="bi bi-x-lg"></i></button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== Resumen del mes ===== -->
+                <div class="col-xl-5">
+                    <div class="card">
+                        <div class="card-header-pg">
+                            <h5><i class="bi bi-calendar2-check-fill text-warning"></i>
+                                <span th:text="'Resumen ' + ${mes} + '/' + ${anio}"></span></h5>
+                        </div>
+                        <div class="card-body-pg">
+                            <p class="small text-secondary">Días presentes del mes con <span class="tag-plsql">pkg_jardin.fn_pct_asistencia</span> dentro del SELECT.</p>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover">
+                                    <thead><tr><th>Niño</th><th class="text-end">Presentes</th><th class="text-end">%</th></tr></thead>
+                                    <tbody>
+                                    <tr th:each="f : ${filas}" th:classappend="${f.pct_asistencia < 60} ? 'table-warning'">
+                                        <td th:text="${f.nombre}"></td>
+                                        <td class="text-end" th:text="${f.dias_asistidos} + '/' + ${f.dias_habiles}"></td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(f.pct_asistencia, 1, 'POINT', 1, 'COMMA')} + '%'"></td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
-        </div>
-    </div>
         </main>
     </div>
 </div>
