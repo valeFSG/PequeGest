@@ -1,0 +1,4 @@
+app/target/
+app/secretos.properties
+.vscode/
+*.log

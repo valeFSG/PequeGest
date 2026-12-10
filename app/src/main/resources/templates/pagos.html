@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout :: head('Pagos')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{layout :: sidebar}"></aside>
+    <div class="app-main">
+        <header th:replace="~{layout :: topbar('Pagos', 'Mensualidades, deudas y últimos pagos')}"></header>
+        <main class="app-content">
+    <div th:replace="~{layout :: alertas}"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card p-4 mb-4">
+                <h5 class="fw-bold">Registrar mensualidad</h5>
+                <p class="small text-muted">Llama a <span class="tag-plsql">pkg_jardin.sp_registrar_pago</span>.
+                    Prueba pagar un mes ya pagado o con monto 0 para ver las excepciones y el trigger.</p>
+                <form th:action="@{/pagos}" method="post">
+                    <div class="mb-2">
+                        <label class="form-label">Niño</label>
+                        <select name="idNino" class="form-select">
+                            <option th:each="n : ${ninos}" th:value="${n.id_nino}"
+                                    th:text="${n.id_nino} + ' · ' + ${n.nombre} + ' (' + ${n.estado} + ')'"></option>
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col"><label class="form-label">Año</label><input name="anio" type="number" class="form-control" th:value="${anio}" required></div>
+                        <div class="col"><label class="form-label">Mes</label><input name="mes" type="number" class="form-control" th:value="${mes}" required></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Monto</label>
+                        <input name="monto" type="number" class="form-control" value="170000" required>
+                    </div>
+                    <button class="btn btn-primary w-100">Registrar pago</button>
+                </form>
+            </div>
+
+            <div class="card p-4">
+                <h5 class="fw-bold" th:text="'Deudas al ' + ${mes} + '/' + ${anio}"></h5>
+                <p class="small text-muted">Calculado con <span class="tag-plsql">pkg_jardin.fn_meses_adeudados</span> (usa un VARRAY de 12 meses).</p>
+                <p th:if="${#lists.isEmpty(deudores)}" class="text-muted">Sin deudas.</p>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between" th:each="d : ${deudores}">
+                        <span th:text="${d.nombre} + ' · ' + ${d.nivel}"></span>
+                        <span class="badge text-bg-danger" th:text="${d.meses_adeudados} + ' mes(es)'"></span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card p-4">
+                <h5 class="fw-bold">Últimos pagos</h5>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead><tr><th>#</th><th>Niño</th><th>Periodo</th><th class="text-end">Monto</th><th>Fecha</th></tr></thead>
+                        <tbody>
+                        <tr th:each="p : ${pagos}">
+                            <td th:text="${p.id_pago}"></td>
+                            <td th:text="${p.nombre}"></td>
+                            <td th:text="${p.mes} + '/' + ${p.anio}"></td>
+                            <td class="text-end" th:text="'$' + ${#numbers.formatInteger(p.monto, 1, 'POINT')}"></td>
+                            <td th:text="${#dates.format(p.fecha_pago, 'dd-MM-yyyy')}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{layout :: scripts}"></th:block>
+</body>
+</html>

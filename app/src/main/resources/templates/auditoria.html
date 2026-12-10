@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout :: head('Auditoría')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{layout :: sidebar}"></aside>
+    <div class="app-main">
+        <header th:replace="~{layout :: topbar('Auditoría', 'Historial de cambios y errores del sistema')}"></header>
+        <main class="app-content">
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card p-4">
+                <h5 class="fw-bold">Auditoría de matrículas <span class="tag-plsql">trigger de fila</span></h5>
+                <p class="small text-muted"><span class="tag-plsql">trg_nino_cupos_auditoria</span> registra cada fila insertada,
+                    modificada o eliminada en NINO.</p>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead><tr><th>Fecha</th><th>Operación</th><th>Niño</th><th>Nivel</th><th>Estado</th><th>Usuario</th></tr></thead>
+                        <tbody>
+                        <tr th:each="a : ${auditoria}">
+                            <td class="small" th:text="${#dates.format(a.fecha, 'dd-MM HH:mm')}"></td>
+                            <td th:text="${a.operacion}"></td>
+                            <td th:text="${a.nombre_nino}"></td>
+                            <td th:text="${a.nivel_anterior} + ' → ' + ${a.nivel_nuevo}"></td>
+                            <td class="small" th:text="${a.estado_anterior} + ' → ' + ${a.estado_nuevo}"></td>
+                            <td class="small" th:text="${a.usuario}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card p-4 mb-4">
+                <h5 class="fw-bold">Bitácora <span class="tag-plsql">trigger de sentencia</span></h5>
+                <p class="small text-muted">Un registro por sentencia sobre ASISTENCIA o PAGO, aunque afecte muchas filas.</p>
+                <table class="table table-sm table-hover">
+                    <thead><tr><th>Fecha</th><th>Tabla</th><th>Operación</th></tr></thead>
+                    <tbody>
+                    <tr th:each="l : ${logs}">
+                        <td class="small" th:text="${#dates.format(l.fecha, 'dd-MM HH:mm:ss')}"></td>
+                        <td th:text="${l.tabla}"></td>
+                        <td th:text="${l.operacion}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="card p-4">
+                <h5 class="fw-bold">Errores de procesos</h5>
+                <p class="small text-muted">Los graba <span class="tag-plsql">sp_log_error</span> (privado del package, transacción autónoma).</p>
+                <ul class="list-group list-group-flush small">
+                    <li class="list-group-item" th:each="e : ${errores}">
+                        <strong th:text="${e.referencia}"></strong> · <span th:text="${e.mensaje}"></span>
+                        <div class="text-muted" th:text="${e.proceso} + ' · ' + ${#dates.format(e.fecha, 'dd-MM HH:mm')}"></div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{layout :: scripts}"></th:block>
+</body>
+</html>

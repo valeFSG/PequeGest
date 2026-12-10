@@ -1,0 +1,77 @@
+### Pruebas de la API REST (VS Code "REST Client", IntelliJ HTTP Client o copiar a Postman)
+@host = http://localhost:8080
+# La API usa HTTP Basic: directora/directora123 (todo) o educadora/educadora123 (sin pagos ni procesos)
+@auth = Basic directora:directora123
+
+### Niveles y cupos (Oracle)
+GET {{host}}/api/niveles
+Authorization: {{auth}}
+
+### Ejecutar el proceso mensual (PKG_JARDIN.SP_GENERAR_RESUMEN)
+POST {{host}}/api/procesos/resumen?anio=2026&mes=11
+Authorization: {{auth}}
+
+### Resultado del proceso por niño
+GET {{host}}/api/resumen?anio=2026&mes=11
+Authorization: {{auth}}
+
+### Registrar pago (PKG_JARDIN.SP_REGISTRAR_PAGO) -> repetirlo para ver el error de mes ya pagado
+POST {{host}}/api/pagos
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "idNino": 7, "anio": 2026, "mes": 7, "monto": 190000 }
+
+### Registrar asistencia (SP_REGISTRAR_ASISTENCIA) -> con un sábado da error controlado
+POST {{host}}/api/asistencia
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "idNino": 3, "fecha": "2026-12-02", "presente": "S" }
+
+### ---------------- MongoDB: CRUD de fichas ----------------
+
+### READ todas
+GET {{host}}/api/fichas
+Authorization: {{auth}}
+
+### READ por alergia
+GET {{host}}/api/fichas?alergia=Maní
+Authorization: {{auth}}
+
+### CREATE
+POST {{host}}/api/fichas
+Authorization: {{auth}}
+Content-Type: application/json
+
+{
+  "idNino": 11,
+  "alergias": "Huevo",
+  "condiciones": "",
+  "grupoSanguineo": "A-",
+  "autorizadosRetiro": "Sebastián Cárdenas Toro",
+  "contactos": [ { "nombre": "Sebastián Cárdenas Toro", "parentesco": "Padre", "telefono": "+56920202020" } ]
+}
+
+### UPDATE completo
+PUT {{host}}/api/fichas/11
+Authorization: {{auth}}
+Content-Type: application/json
+
+{
+  "alergias": "Huevo, Kiwi",
+  "grupoSanguineo": "A-",
+  "autorizadosRetiro": "Sebastián Cárdenas Toro, María Toro",
+  "contactos": [ { "nombre": "Sebastián Cárdenas Toro", "parentesco": "Padre", "telefono": "+56920202020" } ]
+}
+
+### UPDATE parcial ($push de una observación)
+POST {{host}}/api/fichas/11/observaciones
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "educadora": "Tía Andrea", "tipo": "ALIMENTACION", "texto": "Comió todo el almuerzo." }
+
+### DELETE
+DELETE {{host}}/api/fichas/11
+Authorization: {{auth}}

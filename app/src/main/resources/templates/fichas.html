@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout :: head('Fichas')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{layout :: sidebar}"></aside>
+    <div class="app-main">
+        <header th:replace="~{layout :: topbar('Fichas de niños', 'Salud, contactos y observaciones de cada niño')}"></header>
+        <main class="app-content">
+    <div th:replace="~{layout :: alertas}"></div>
+
+    <div class="card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+            <div>
+                <h5 class="fw-bold mb-1">Fichas de los niños <span class="tag-plsql">MongoDB · jardin_bd.fichas_ninos</span></h5>
+                <p class="small text-muted mb-0">Datos de salud, contactos, autorizados y observaciones diarias en un documento por niño.</p>
+            </div>
+            <div class="d-flex gap-2">
+                <form class="d-flex gap-2" th:action="@{/fichas}" method="get">
+                    <input name="alergia" class="form-control form-control-sm" placeholder="Buscar por alergia (ej: Maní)" th:value="${alergia}">
+                    <button class="btn btn-sm btn-outline-primary">Buscar</button>
+                </form>
+                <a class="btn btn-sm btn-primary" th:href="@{/fichas/nueva}">+ Nueva ficha</a>
+            </div>
+        </div>
+
+        <p th:if="${#lists.isEmpty(fichas)}" class="text-muted">No hay fichas para mostrar.</p>
+
+        <div class="table-responsive" th:unless="${#lists.isEmpty(fichas)}">
+            <table class="table">
+                <thead><tr><th>ID Oracle</th><th>Nombre</th><th>Nivel</th><th>Alergias</th><th>Contactos</th><th>Obs.</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="f : ${fichas}">
+                    <td th:text="${f.idNino}"></td>
+                    <td th:text="${f.nombre}"></td>
+                    <td th:text="${f.nivel}"></td>
+                    <td>
+                        <span th:each="a : ${f.salud.alergias}" class="chip" th:text="${a}"></span>
+                        <span th:if="${#lists.isEmpty(f.salud.alergias)}" class="text-muted small">—</span>
+                    </td>
+                    <td th:text="${#lists.size(f.contactosEmergencia)}"></td>
+                    <td th:text="${#lists.size(f.observaciones)}"></td>
+                    <td><a class="btn btn-sm btn-outline-primary" th:href="@{/fichas/{id}(id=${f.idNino})}">Ver</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{layout :: scripts}"></th:block>
+</body>
+</html>

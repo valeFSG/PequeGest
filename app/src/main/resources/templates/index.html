@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout :: head('Inicio')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{layout :: sidebar}"></aside>
+    <div class="app-main">
+        <header th:replace="~{layout :: topbar('Panel del jardín', 'Resumen de matrícula, asistencia y cobranza')}"></header>
+        <main class="app-content">
+            <div th:replace="~{layout :: alertas}"></div>
+
+            <!-- KPIs -->
+            <div class="row g-3 mb-3">
+                <div class="col-6 col-xl-3">
+                    <div class="card kpi">
+                        <div class="kpi-icon verde"><i class="bi bi-people-fill"></i></div>
+                        <div>
+                            <div class="kpi-label">Niños activos</div>
+                            <div class="kpi-value" th:text="${ind.total_activos}">0</div>
+                            <span class="tag-plsql">fn_total_ninos_activos</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-xl-3">
+                    <div class="card kpi">
+                        <div class="kpi-icon azul"><i class="bi bi-door-open-fill"></i></div>
+                        <div>
+                            <div class="kpi-label">Cupos libres</div>
+                            <div class="kpi-value" th:text="${ind.cupos_libres}">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-xl-3">
+                    <div class="card kpi">
+                        <div class="kpi-icon rojo"><i class="bi bi-exclamation-diamond-fill"></i></div>
+                        <div>
+                            <div class="kpi-label">Niños morosos</div>
+                            <div class="kpi-value text-danger" th:text="${ind.morosos}">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-xl-3">
+                    <div class="card kpi">
+                        <div class="kpi-icon ambar"><i class="bi bi-cash-stack"></i></div>
+                        <div>
+                            <div class="kpi-label" th:text="'Recaudado ' + ${ind.anio_pagos != null ? ind.anio_pagos : ''}">Recaudado</div>
+                            <div class="kpi-value" th:text="'$' + ${#numbers.formatInteger(ind.recaudado_anio, 1, 'POINT')}">$0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gráficos -->
+            <div class="row g-3 mb-3">
+                <div class="col-lg-7">
+                    <div class="card h-100">
+                        <div class="card-header-pg">
+                            <h5><i class="bi bi-bar-chart-fill text-warning"></i> Recaudación mensual</h5>
+                            <span class="tag-plsql">PAGO</span>
+                        </div>
+                        <div class="card-body-pg"><div class="chart-box"><canvas id="gRecaudacion"></canvas></div></div>
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="card h-100">
+                        <div class="card-header-pg">
+                            <h5><i class="bi bi-pie-chart-fill text-warning"></i> Estado de los niños</h5>
+                        </div>
+                        <div class="card-body-pg"><div class="chart-box"><canvas id="gEstados"></canvas></div></div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card h-100">
+                        <div class="card-header-pg">
+                            <h5><i class="bi bi-door-closed-fill text-warning"></i> Ocupación por nivel</h5>
+                            <span class="tag-plsql">trigger mantiene cupos</span>
+                        </div>
+                        <div class="card-body-pg"><div class="chart-box"><canvas id="gOcupacion"></canvas></div></div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card h-100">
+                        <div class="card-header-pg">
+                            <h5><i class="bi bi-calendar2-check-fill text-warning"></i> Asistencia promedio por nivel</h5>
+                            <span class="text-secondary small" th:if="${periodoResumen}" th:text="'Proceso ' + ${periodoResumen}"></span>
+                        </div>
+                        <div class="card-body-pg">
+                            <div th:if="${#lists.isEmpty(resumen)}" class="empty">
+                                <i class="bi bi-cpu"></i>
+                                Aún no se ejecuta el proceso mensual.
+                                <div sec:authorize="hasRole('DIRECTORA')" class="mt-2">
+                                    <a class="btn btn-sm btn-primary" th:href="@{/procesos}">Ir a proceso mensual</a>
+                                </div>
+                            </div>
+                            <div th:unless="${#lists.isEmpty(resumen)}" class="chart-box"><canvas id="gAsistencia"></canvas></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detalle de niveles -->
+            <div class="card">
+                <div class="card-header-pg"><h5>Niveles del jardín</h5></div>
+                <div class="card-body-pg table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                        <tr><th>Nivel</th><th>Edad</th><th class="text-end">Mensualidad</th><th>Ocupación</th><th class="text-end">Disponibles</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="n : ${niveles}">
+                            <td class="fw-bold" th:text="${n.nombre}"></td>
+                            <td class="text-secondary" th:text="${n.edad_min_meses} + '–' + ${n.edad_max_meses} + ' meses'"></td>
+                            <td class="text-end" th:text="'$' + ${#numbers.formatInteger(n.valor_mensualidad, 1, 'POINT')}"></td>
+                            <td style="min-width: 160px">
+                                <div class="progress" style="height: 8px">
+                                    <div class="progress-bar"
+                                         th:classappend="${n.disponibles == 0} ? 'bg-danger' : 'bg-success'"
+                                         th:style="'width:' + ${n.cupos_ocupados * 100 / n.capacidad} + '%'"></div>
+                                </div>
+                                <small class="text-secondary" th:text="${n.cupos_ocupados} + ' de ' + ${n.capacidad}"></small>
+                            </td>
+                            <td class="text-end">
+                                <span class="estado" th:classappend="${n.disponibles == 0} ? 'estado-MOROSO' : 'estado-ACTIVO'"
+                                      th:text="${n.disponibles == 0} ? 'Lleno' : ${n.disponibles}"></span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{layout :: scripts}"></th:block>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script th:inline="javascript">
+    {
+        const verde = '#2f6f73', ambar = '#f2a541', rojo = '#c0392b', gris = '#cfd8d8';
+        Chart.defaults.font.family = 'Nunito, system-ui, sans-serif';
+        Chart.defaults.color = '#6b7c7d';
+        Chart.defaults.plugins.legend.labels.usePointStyle = true;
+        const pesos = v => '$' + Number(v).toLocaleString('es-CL');
+
+        const recMeses = /*[[${recMeses}]]*/ [];
+        const recTotales = /*[[${recTotales}]]*/ [];
+        new Chart(document.getElementById('gRecaudacion'), {
+            type: 'bar',
+            data: { labels: recMeses, datasets: [{ label: 'Recaudado', data: recTotales, backgroundColor: verde, borderRadius: 8, maxBarThickness: 42 }] },
+            options: {
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => pesos(c.parsed.y) } } },
+                scales: { y: { ticks: { callback: v => '$' + (v / 1000000).toLocaleString('es-CL') + ' M' }, grid: { color: '#eef2f2' } }, x: { grid: { display: false } } }
+            }
+        });
+
+        const estEtiquetas = /*[[${estEtiquetas}]]*/ [];
+        const estTotales = /*[[${estTotales}]]*/ [];
+        const colorEstado = { ACTIVO: verde, MOROSO: rojo, RETIRADO: gris };
+        new Chart(document.getElementById('gEstados'), {
+            type: 'doughnut',
+            data: { labels: estEtiquetas, datasets: [{ data: estTotales, backgroundColor: estEtiquetas.map(e => colorEstado[e] || ambar), borderWidth: 0 }] },
+            options: { maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom' } } }
+        });
+
+        const nivNombres = /*[[${nivNombres}]]*/ [];
+        new Chart(document.getElementById('gOcupacion'), {
+            type: 'bar',
+            data: {
+                labels: nivNombres,
+                datasets: [
+                    { label: 'Ocupados', data: /*[[${nivOcupados}]]*/ [], backgroundColor: verde, borderRadius: 6 },
+                    { label: 'Disponibles', data: /*[[${nivDisponibles}]]*/ [], backgroundColor: ambar, borderRadius: 6 }
+                ]
+            },
+            options: {
+                maintainAspectRatio: false, indexAxis: 'y',
+                scales: { x: { stacked: true, ticks: { precision: 0 }, grid: { color: '#eef2f2' } }, y: { stacked: true, grid: { display: false } } },
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+
+        const gAsis = document.getElementById('gAsistencia');
+        if (gAsis) {
+            const pct = /*[[${asisPct}]]*/ [];
+            new Chart(gAsis, {
+                type: 'bar',
+                data: {
+                    labels: /*[[${asisNiveles}]]*/ [],
+                    datasets: [{ label: '% asistencia', data: pct, backgroundColor: pct.map(p => p < 60 ? rojo : verde), borderRadius: 8, maxBarThickness: 48 }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    scales: { y: { min: 0, max: 100, ticks: { callback: v => v + '%' }, grid: { color: '#eef2f2' } }, x: { grid: { display: false } } },
+                    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.parsed.y.toLocaleString('es-CL') + '%' } } }
+                }
+            });
+        }
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout :: head('Niños')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{layout :: sidebar}"></aside>
+    <div class="app-main">
+        <header th:replace="~{layout :: topbar('Niños', 'Matrícula, búsqueda y estado de cada niño')}"></header>
+        <main class="app-content">
+            <div th:replace="~{layout :: alertas}"></div>
+
+            <div class="row g-3">
+                <!-- Matrícula: solo directora -->
+                <div class="col-xl-4" sec:authorize="hasRole('DIRECTORA')">
+                    <div class="card">
+                        <div class="card-header-pg"><h5><i class="bi bi-person-plus-fill text-warning"></i> Matricular niño</h5></div>
+                        <div class="card-body-pg">
+                            <p class="small text-secondary">El trigger <span class="tag-plsql">trg_nino_valida_cupo</span>
+                                rechaza la matrícula si el nivel está lleno.</p>
+                            <form th:action="@{/ninos}" method="post">
+                                <div class="mb-2">
+                                    <label class="form-label">RUT</label>
+                                    <input name="rut" class="form-control" placeholder="28100099-9" required>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label">Nombre</label>
+                                    <input name="nombre" class="form-control" required>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label">Fecha de nacimiento</label>
+                                    <input name="fechaNacimiento" type="date" class="form-control" required>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label">Nivel</label>
+                                    <select name="idNivel" class="form-select">
+                                        <option th:each="nv : ${niveles}" th:value="${nv.id_nivel}"
+                                                th:text="${nv.nombre} + ' (' + ${nv.disponibles} + ' cupos)'"></option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Apoderado</label>
+                                    <select name="rutApoderado" class="form-select">
+                                        <option th:each="a : ${apoderados}" th:value="${a.rut}" th:text="${a.nombre}"></option>
+                                    </select>
+                                </div>
+                                <button class="btn btn-primary w-100"><i class="bi bi-check2"></i> Matricular</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Listado con buscador -->
+                <div class="col">
+                    <div class="card">
+                        <div class="card-header-pg">
+                            <h5><i class="bi bi-people-fill text-warning"></i> Niños matriculados</h5>
+                            <span class="text-secondary small" th:text="${#lists.size(ninos)} + ' resultado(s)'"></span>
+                        </div>
+                        <div class="card-body-pg">
+                            <form class="filtros row g-2 align-items-end mb-3" th:action="@{/ninos}" method="get">
+                                <div class="col-md-5">
+                                    <label class="form-label small mb-1">Buscar</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                                        <input name="q" class="form-control" th:value="${q}" placeholder="Nombre, RUT o apoderado">
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label small mb-1">Nivel</label>
+                                    <select name="nivel" class="form-select">
+                                        <option value="">Todos</option>
+                                        <option th:each="nv : ${niveles}" th:value="${nv.id_nivel}" th:text="${nv.nombre}"
+                                                th:selected="${fNivel != null and nv.id_nivel == fNivel}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <label class="form-label small mb-1">Estado</label>
+                                    <select name="estado" class="form-select">
+                                        <option value="">Todos</option>
+                                        <option th:each="e : ${estados}" th:value="${e}" th:text="${e}"
+                                                th:selected="${e == fEstado}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2 d-flex gap-1">
+                                    <button class="btn btn-primary flex-fill" title="Filtrar"><i class="bi bi-funnel"></i></button>
+                                    <a th:if="${filtrando}" class="btn btn-outline-secondary" th:href="@{/ninos}" title="Limpiar"><i class="bi bi-x-lg"></i></a>
+                                </div>
+                            </form>
+
+                            <div th:if="${#lists.isEmpty(ninos)}" class="empty">
+                                <i class="bi bi-search"></i> No se encontraron niños con esos filtros.
+                            </div>
+
+                            <div class="table-responsive" th:unless="${#lists.isEmpty(ninos)}">
+                                <table class="table table-hover">
+                                    <thead>
+                                    <tr>
+                                        <th>Niño</th><th>Edad <span class="tag-plsql">fn_edad_meses</span></th><th>Nivel</th>
+                                        <th>Apoderado</th><th>Estado</th>
+                                        <th sec:authorize="hasRole('DIRECTORA')">Acciones</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr th:each="n : ${ninos}">
+                                        <td>
+                                            <div class="nino-cell">
+                                                <span class="nino-inicial" th:text="${#strings.substring(n.nombre, 0, 1)}">A</span>
+                                                <div>
+                                                    <div class="fw-bold" th:text="${n.nombre}"></div>
+                                                    <small class="text-secondary" th:text="${n.rut} + ' · ID ' + ${n.id_nino}"></small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td th:text="${n.edad_meses} + ' meses'"></td>
+                                        <td th:text="${n.nivel}"></td>
+                                        <td class="small" th:text="${n.apoderado}"></td>
+                                        <td><span class="estado" th:classappend="'estado-' + ${n.estado}" th:text="${n.estado}"></span></td>
+                                        <td sec:authorize="hasRole('DIRECTORA')">
+                                            <div class="d-flex flex-wrap gap-1">
+                                                <form th:action="@{/ninos/{id}/estado(id=${n.id_nino})}" method="post">
+                                                    <input type="hidden" name="estado" th:value="${n.estado == 'RETIRADO'} ? 'ACTIVO' : 'RETIRADO'">
+                                                    <button class="btn btn-sm btn-outline-secondary"
+                                                            th:title="${n.estado == 'RETIRADO'} ? 'Reincorporar' : 'Retirar'">
+                                                        <i th:class="${n.estado == 'RETIRADO'} ? 'bi bi-arrow-counterclockwise' : 'bi bi-box-arrow-right'"></i>
+                                                    </button>
+                                                </form>
+                                                <form th:action="@{/ninos/{id}/nivel(id=${n.id_nino})}" method="post" class="d-flex gap-1">
+                                                    <select name="idNivel" class="form-select form-select-sm" style="min-height:31px;width:auto">
+                                                        <option th:each="nv : ${niveles}" th:value="${nv.id_nivel}" th:text="${nv.nombre}"
+                                                                th:selected="${nv.id_nivel == n.id_nivel}"></option>
+                                                    </select>
+                                                    <button class="btn btn-sm btn-outline-primary" title="Mover de nivel"><i class="bi bi-arrow-left-right"></i></button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{layout :: scripts}"></th:block>
+</body>
+</html>

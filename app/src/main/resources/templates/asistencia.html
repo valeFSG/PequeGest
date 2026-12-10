@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout :: head('Asistencia')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{layout :: sidebar}"></aside>
+    <div class="app-main">
+        <header th:replace="~{layout :: topbar('Asistencia', 'Registro diario y porcentaje mensual por niño')}"></header>
+        <main class="app-content">
+    <div th:replace="~{layout :: alertas}"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card p-4">
+                <h5 class="fw-bold">Registrar asistencia</h5>
+                <p class="small text-muted">Llama al procedimiento <span class="tag-plsql">sp_registrar_asistencia</span>
+                    (no acepta fines de semana ni niños inexistentes).</p>
+                <form th:action="@{/asistencia}" method="post">
+                    <div class="mb-2">
+                        <label class="form-label">Niño</label>
+                        <select name="idNino" class="form-select">
+                            <option th:each="n : ${ninos}" th:if="${n.estado != 'RETIRADO'}"
+                                    th:value="${n.id_nino}" th:text="${n.nombre} + ' · ' + ${n.nivel}"></option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Fecha</label>
+                        <input name="fecha" type="date" class="form-control" th:value="${hoy}" required>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="presente" value="S" id="pS" checked>
+                            <label class="form-check-label" for="pS">Presente</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="presente" value="N" id="pN">
+                            <label class="form-check-label" for="pN">Ausente</label>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary w-100">Guardar</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card p-4">
+                <form class="d-flex gap-2 align-items-end mb-3" th:action="@{/asistencia}" method="get">
+                    <div><label class="form-label small">Año</label><input name="anio" type="number" class="form-control form-control-sm" th:value="${anio}"></div>
+                    <div><label class="form-label small">Mes</label><input name="mes" type="number" min="1" max="12" class="form-control form-control-sm" th:value="${mes}"></div>
+                    <button class="btn btn-sm btn-outline-primary">Ver</button>
+                </form>
+                <h5 class="fw-bold" th:text="'Asistencia ' + ${mes} + '/' + ${anio}"></h5>
+                <p class="small text-muted">Columnas calculadas en el SELECT con
+                    <span class="tag-plsql">pkg_jardin.fn_dias_asistidos</span>,
+                    <span class="tag-plsql">fn_dias_habiles</span> y <span class="tag-plsql">fn_pct_asistencia</span>.</p>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead><tr><th>Niño</th><th>Nivel</th><th class="text-end">Asistidos</th><th class="text-end">Hábiles</th><th class="text-end">%</th></tr></thead>
+                        <tbody>
+                        <tr th:each="f : ${filas}" th:classappend="${f.pct_asistencia < 60} ? 'table-warning'">
+                            <td th:text="${f.nombre}"></td>
+                            <td th:text="${f.nivel}"></td>
+                            <td class="text-end" th:text="${f.dias_asistidos}"></td>
+                            <td class="text-end" th:text="${f.dias_habiles}"></td>
+                            <td class="text-end" th:text="${#numbers.formatDecimal(f.pct_asistencia, 1, 'POINT', 1, 'COMMA')} + '%'"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{layout :: scripts}"></th:block>
+</body>
+</html>

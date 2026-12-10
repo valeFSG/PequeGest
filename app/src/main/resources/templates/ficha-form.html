@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout :: head('Ficha')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{layout :: sidebar}"></aside>
+    <div class="app-main">
+        <header th:replace="~{layout :: topbar('Ficha del niño', 'Datos de salud y contactos del niño')}"></header>
+        <main class="app-content">
+    <div th:replace="~{layout :: alertas}"></div>
+
+    <div class="card p-4">
+        <h5 class="fw-bold" th:text="${editando} ? 'Editar ficha' : 'Nueva ficha'"></h5>
+        <p class="small text-muted">Escribe las listas separadas por coma.
+            <span class="nota-tecnica">El niño se valida contra Oracle: nombre y nivel se copian desde la tabla NINO.</span></p>
+
+        <form th:action="${editando} ? @{/fichas/{id}(id=${form.idNino})} : @{/fichas}" th:object="${form}" method="post">
+            <div class="mb-3" th:unless="${editando}">
+                <label class="form-label">Niño (desde Oracle)</label>
+                <select th:field="*{idNino}" class="form-select" required>
+                    <option th:each="n : ${ninos}" th:value="${n.id_nino}" th:text="${n.id_nino} + ' · ' + ${n.nombre} + ' · ' + ${n.nivel}"></option>
+                </select>
+                <div th:if="${#lists.isEmpty(ninos)}" class="form-text text-danger">Todos los niños activos ya tienen ficha.</div>
+            </div>
+            <input th:if="${editando}" type="hidden" th:field="*{idNino}">
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-5">
+                    <label class="form-label">Alergias</label>
+                    <input th:field="*{alergias}" class="form-control" placeholder="Maní, Huevo">
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label">Condiciones de salud</label>
+                    <input th:field="*{condiciones}" class="form-control">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Grupo sang.</label>
+                    <input th:field="*{grupoSanguineo}" class="form-control" placeholder="O+">
+                </div>
+            </div>
+
+            <label class="form-label">Contactos de emergencia (mínimo uno)</label>
+            <div class="row g-2 mb-2" th:each="c, st : *{contactos}">
+                <div class="col-md-5"><input th:field="*{contactos[__${st.index}__].nombre}" class="form-control" placeholder="Nombre"></div>
+                <div class="col-md-3"><input th:field="*{contactos[__${st.index}__].parentesco}" class="form-control" placeholder="Parentesco"></div>
+                <div class="col-md-4"><input th:field="*{contactos[__${st.index}__].telefono}" class="form-control" placeholder="+569..."></div>
+            </div>
+
+            <div class="mb-4 mt-3">
+                <label class="form-label">Personas autorizadas para retirar</label>
+                <input th:field="*{autorizadosRetiro}" class="form-control">
+            </div>
+
+            <div class="d-flex gap-2">
+                <button class="btn btn-primary">Guardar</button>
+                <a class="btn btn-outline-secondary" th:href="${editando} ? @{/fichas/{id}(id=${form.idNino})} : @{/fichas}">Cancelar</a>
+            </div>
+        </form>
+    </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout :: head('Proceso mensual')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{layout :: sidebar}"></aside>
+    <div class="app-main">
+        <header th:replace="~{layout :: topbar('Proceso mensual', 'Calcula asistencia, deudas y cobros de cada mes')}"></header>
+        <main class="app-content">
+    <div th:replace="~{layout :: alertas}"></div>
+
+    <div class="card p-4 mb-4">
+        <h5 class="fw-bold">Proceso mensual de asistencia y cobranza</h5>
+        <p class="small text-muted mb-3">
+            <span class="tag-plsql">pkg_jardin.sp_generar_resumen(anio, mes)</span> recorre los niveles (cursor sin parámetros)
+            y, dentro, los niños de cada nivel (cursor con parámetros). Para cada niño calcula asistencia, meses adeudados
+            (VARRAY), descuento por hermano y recargo, y guarda el resultado en RESUMEN_MENSUAL y RESUMEN_NIVEL.
+        </p>
+        <div class="d-flex flex-wrap gap-2 align-items-end">
+            <form class="d-flex gap-2 align-items-end" th:action="@{/procesos}" method="get">
+                <div><label class="form-label small">Año</label><input name="anio" type="number" class="form-control" th:value="${anio}"></div>
+                <div><label class="form-label small">Mes</label><input name="mes" type="number" min="1" max="12" class="form-control" th:value="${mes}"></div>
+                <button class="btn btn-outline-primary">Ver resultados</button>
+            </form>
+            <form th:action="@{/procesos/resumen}" method="post">
+                <input type="hidden" name="anio" th:value="${anio}">
+                <input type="hidden" name="mes" th:value="${mes}">
+                <button class="btn btn-primary">Ejecutar proceso del periodo</button>
+            </form>
+            <form th:action="@{/procesos/morosos}" method="post">
+                <input type="hidden" name="anio" th:value="${anio}">
+                <input type="hidden" name="mes" th:value="${mes}">
+                <button class="btn btn-outline-danger">Actualizar morosos <span class="tag-plsql">sp_actualizar_morosos</span></button>
+            </form>
+        </div>
+    </div>
+
+    <div th:if="${#lists.isEmpty(porNivel)}" class="alert alert-info">
+        No hay resultados para <span th:text="${mes} + '/' + ${anio}"></span>. Ejecuta el proceso del periodo.
+    </div>
+
+    <div th:unless="${#lists.isEmpty(porNivel)}">
+        <div class="card p-4 mb-4">
+            <h5 class="fw-bold" th:text="'Consolidado por nivel ' + ${mes} + '/' + ${anio}"></h5>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead><tr><th>Nivel</th><th class="text-end">Niños</th><th class="text-end">% asistencia prom.</th><th class="text-end">Morosos</th><th class="text-end">Total a cobrar</th></tr></thead>
+                    <tbody>
+                    <tr th:each="r : ${porNivel}">
+                        <td th:text="${r.nombre_nivel}"></td>
+                        <td class="text-end" th:text="${r.total_ninos}"></td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(r.pct_asistencia_prom, 1, 'POINT', 1, 'COMMA')} + '%'"></td>
+                        <td class="text-end" th:text="${r.ninos_morosos}"></td>
+                        <td class="text-end" th:text="'$' + ${#numbers.formatInteger(r.total_facturado, 1, 'POINT')}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card p-4">
+            <h5 class="fw-bold">Detalle por niño</h5>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover">
+                    <thead>
+                    <tr><th>Niño</th><th>Nivel</th><th class="text-end">Asist.</th><th class="text-end">%</th>
+                        <th class="text-end">Meses adeud.</th><th class="text-end">Mensualidad</th><th class="text-end">Desc.</th>
+                        <th class="text-end">Deuda ant.</th><th class="text-end">Recargo</th><th class="text-end">Total</th><th>Observación</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="r : ${detalle}" th:classappend="${r.observacion != 'OK'} ? 'table-warning'">
+                        <td th:text="${r.nombre_nino}"></td>
+                        <td class="small" th:text="${r.nombre_nivel}"></td>
+                        <td class="text-end" th:text="${r.dias_asistidos} + '/' + ${r.dias_habiles}"></td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(r.pct_asistencia, 1, 'POINT', 1, 'COMMA')}"></td>
+                        <td class="text-end" th:text="${r.meses_adeudados}"></td>
+                        <td class="text-end" th:text="${#numbers.formatInteger(r.mensualidad, 1, 'POINT')}"></td>
+                        <td class="text-end" th:text="${#numbers.formatInteger(r.descuento, 1, 'POINT')}"></td>
+                        <td class="text-end" th:text="${#numbers.formatInteger(r.deuda_anterior, 1, 'POINT')}"></td>
+                        <td class="text-end" th:text="${#numbers.formatInteger(r.recargo, 1, 'POINT')}"></td>
+                        <td class="text-end fw-semibold" th:text="'$' + ${#numbers.formatInteger(r.total_a_pagar, 1, 'POINT')}"></td>
+                        <td class="small" th:text="${r.observacion}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{layout :: scripts}"></th:block>
+</body>
+</html>

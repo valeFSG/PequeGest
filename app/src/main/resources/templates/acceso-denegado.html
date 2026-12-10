@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Acceso denegado')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{layout :: sidebar}"></aside>
+    <div class="app-main">
+        <header th:replace="~{layout :: topbar('Acceso denegado', null)}"></header>
+        <main class="app-content">
+            <div class="card empty py-5">
+                <i class="bi bi-lock text-warning"></i>
+                <h5 class="fw-bold text-dark">Tu perfil no tiene permiso para esta sección</h5>
+                <p>Pagos, proceso mensual, auditoría y matrícula son solo para la directora.</p>
+                <a class="btn btn-primary mx-auto" style="width:fit-content" th:href="@{/}">Volver al inicio</a>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{layout :: scripts}"></th:block>
+</body>
+</html>

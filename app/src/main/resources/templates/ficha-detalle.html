@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout :: head('Ficha')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{layout :: sidebar}"></aside>
+    <div class="app-main">
+        <header th:replace="~{layout :: topbar('Ficha del niño', 'Salud, contactos y observaciones')}"></header>
+        <main class="app-content">
+    <div th:replace="~{layout :: alertas}"></div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h4 class="mb-0" th:text="${ficha.nombre}"></h4>
+            <span class="text-muted" th:text="${ficha.nivel} + ' · ID Oracle ' + ${ficha.idNino} + ' · _id ' + ${ficha.id}"></span>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-primary" th:href="@{/fichas/{id}/editar(id=${ficha.idNino})}">Editar</a>
+            <form th:action="@{/fichas/{id}/eliminar(id=${ficha.idNino})}" method="post"
+                  onsubmit="return confirm('¿Eliminar la ficha de MongoDB?');">
+                <button class="btn btn-outline-danger"><i class="bi bi-trash"></i> Eliminar <span class="tag-plsql">deleteOne</span></button>
+            </form>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card p-4 mb-4">
+                <h6 class="fw-bold">Salud</h6>
+                <p class="mb-1"><strong>Alergias:</strong>
+                    <span th:each="a : ${ficha.salud.alergias}" class="chip" th:text="${a}"></span>
+                    <span th:if="${#lists.isEmpty(ficha.salud.alergias)}" class="text-muted">Sin alergias</span></p>
+                <p class="mb-1"><strong>Condiciones:</strong>
+                    <span th:text="${#lists.isEmpty(ficha.salud.condiciones)} ? 'Ninguna' : ${#strings.listJoin(ficha.salud.condiciones, ', ')}"></span></p>
+                <p class="mb-0"><strong>Grupo sanguíneo:</strong> <span th:text="${ficha.salud.grupoSanguineo}"></span></p>
+            </div>
+            <div class="card p-4 mb-4">
+                <h6 class="fw-bold">Contactos de emergencia</h6>
+                <ul class="list-unstyled mb-0">
+                    <li th:each="c : ${ficha.contactosEmergencia}" class="mb-1">
+                        <span th:text="${c.nombre}"></span> <span class="text-muted" th:text="'(' + ${c.parentesco} + ')'"></span>
+                        · <a th:href="'tel:' + ${c.telefono}" th:text="${c.telefono}"></a>
+                    </li>
+                </ul>
+            </div>
+            <div class="card p-4">
+                <h6 class="fw-bold">Autorizados para retirar</h6>
+                <span th:text="${#lists.isEmpty(ficha.autorizadosRetiro)} ? 'Nadie registrado' : ${#strings.listJoin(ficha.autorizadosRetiro, ', ')}"></span>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card p-4 mb-4">
+                <h6 class="fw-bold">Nueva observación <span class="tag-plsql">updateOne + $push</span></h6>
+                <form th:action="@{/fichas/{id}/observaciones(id=${ficha.idNino})}" method="post" class="row g-2">
+                    <div class="col-md-4"><input name="educadora" class="form-control" placeholder="Educadora"></div>
+                    <div class="col-md-4">
+                        <select name="tipo" class="form-select">
+                            <option th:each="t : ${tipos}" th:value="${t}" th:text="${t}"></option>
+                        </select>
+                    </div>
+                    <div class="col-12"><textarea name="texto" class="form-control" rows="2" placeholder="Observación del día" required></textarea></div>
+                    <div class="col-12"><button class="btn btn-primary btn-sm">Agregar</button></div>
+                </form>
+            </div>
+            <div class="card p-4">
+                <h6 class="fw-bold">Observaciones</h6>
+                <p th:if="${#lists.isEmpty(ficha.observaciones)}" class="text-muted mb-0">Sin observaciones.</p>
+                <div th:each="o : ${ficha.observaciones}" class="border-start border-3 ps-2 mb-2">
+                    <div class="small text-muted">
+                        <span th:text="${o.fecha}"></span> · <span th:text="${o.educadora}"></span> ·
+                        <span class="badge text-bg-light" th:text="${o.tipo}"></span>
+                    </div>
+                    <div th:text="${o.texto}"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{layout :: scripts}"></th:block>
+</body>
+</html>
